@@ -3195,8 +3195,43 @@ class PersonTrackerCard extends LitElement {
 
         <div style="position:relative;z-index:2;padding:18px 16px 14px;">
           <!-- Header -->
-          <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
-            <div style="position:relative;flex-shrink:0;">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:16px;text-align:center;">
+
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;width:100%;gap:10px;">
+              <div class="clickable" @click=${() => this._handleTapAction()} style="flex:1;min-width:0;text-align:left;">
+                ${this.config.show_person_name ? html`<div class="bio-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${personName}</div>` : ''}
+              </div>
+
+              ${(this.config.show_battery || (this.config.show_device_2_battery !== false && (this.config.device_2_battery_sensor || this._resolvedPrefix2) && this._battery2Level > 0)) ? html`
+                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;">
+                  ${this.config.show_battery ? html`
+                    <div class="${this._batteryCharging ? 'bio-bat-charging' : ''} clickable" @click=${() => this._showMoreInfo(this._getSensorEntityId('battery'))} style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+                      <svg width="32" height="15" viewBox="0 0 32 15" style="display:block;">
+                        <rect x="0.5" y="0.5" width="27" height="14" rx="2.5" fill="rgba(${sensorRgb},0.07)" stroke="rgba(${sensorRgb},0.45)" stroke-width="1.2"/>
+                        <rect x="28" y="4.5" width="3.5" height="6" rx="1.5" fill="rgba(${sensorRgb},0.45)"/>
+                        <rect x="2" y="2" width="${Math.max(0,(this._batteryLevel/100)*23)}" height="11" rx="1.5" fill="${batteryColor}" style="filter:drop-shadow(0 0 2px ${batteryColor});"/>
+                        ${this._batteryCharging ? html`<text x="13.5" y="11" text-anchor="middle" font-size="8" font-weight="700" fill="#4ade80">⚡</text>` : ''}
+                      </svg>
+                      <span style="font-size:11px;font-weight:700;color:${batteryColor};">${this._batteryLevel}%</span>
+                    </div>
+                  ` : ''}
+                  ${(() => {
+                    const d2p = this.config.device_2_battery_sensor || (this._resolvedPrefix2 ? `sensor.${this._resolvedPrefix2}_battery_level` : null);
+                    if (this.config.show_device_2_battery === false || !d2p || this._battery2Level <= 0) return '';
+                    const bat2Color = this._getBatteryColor(this._battery2Level);
+                    return html`
+                      <div class="clickable ${this._battery2Charging ? 'bio-bat-charging' : ''}" @click=${() => this._showMoreInfo(d2p)} style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+                        <ha-icon icon="${this._getDeviceIcon(d2p)}" style="--mdc-icon-size:15px;color:${bat2Color};"></ha-icon>
+                        <span style="font-size:11px;font-weight:700;color:${bat2Color};">${this._battery2Level}%</span>
+                        ${this._battery2Charging ? html`<ha-icon icon="mdi:lightning-bolt" style="--mdc-icon-size:10px;color:#4ade80;"></ha-icon>` : ''}
+                      </div>
+                    `;
+                  })()}
+                </div>
+              ` : ''}
+            </div>
+
+            <div style="position:relative;">
               <div class="bio-pulse-ring" style="border-color:rgba(${accentRgb},0.5);"></div>
               <div class="bio-pulse-ring-2" style="border-color:rgba(${accentRgb},0.25);"></div>
               ${this.config.show_entity_picture && entityPicture ? html`
@@ -3212,53 +3247,25 @@ class PersonTrackerCard extends LitElement {
               `}
             </div>
 
-            <div class="clickable" @click=${() => this._handleTapAction()} style="flex:1;min-width:0;">
-              ${this.config.show_person_name ? html`<div class="bio-name">${personName}</div>` : ''}
-              ${this.config.show_name ? html`<div class="bio-zone" @click=${this.config.maps_provider && this._gpsLat ? (e) => this._openMaps(e) : undefined} style="color:rgba(${accentRgb},0.85);${this.config.maps_provider && this._gpsLat ? 'cursor:pointer;' : ''}">◉ ${displayLocation}</div>` : ''}
-              ${this.config.show_geocoded_location && entity.state !== 'home' ? this._renderGeocoded(geoEntityId, `font-size:9px;color:rgba(${sensorRgb},0.38);margin-top:1px;`) : ''}
-              ${this.config.show_last_changed ? html`<div style="font-size:10px;color:${this.config.last_changed_color || `rgba(${sensorRgb},0.35)`};margin-top:2px;letter-spacing:0.5px;">${this._getRelativeTime(entity.last_changed)}</div>` : ''}
+            <div style="display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;max-width:100%;">
+              ${this.config.show_name ? html`<span class="bio-zone clickable" @click=${this.config.maps_provider && this._gpsLat ? (e) => this._openMaps(e) : undefined} style="margin-top:0;color:rgba(${accentRgb},0.85);${this.config.maps_provider && this._gpsLat ? 'cursor:pointer;' : ''}">◉ ${displayLocation}</span>` : ''}
+              ${this.config.show_name && this.config.show_last_changed ? html`<span style="font-size:10px;color:rgba(${sensorRgb},0.3);">·</span>` : ''}
+              ${this.config.show_last_changed ? html`<span style="font-size:10px;color:${this.config.last_changed_color || `rgba(${sensorRgb},0.35)`};letter-spacing:0.5px;">${this._getRelativeTime(entity.last_changed)}</span>` : ''}
             </div>
-
-            ${(this.config.show_battery || this.config.show_connection || (this.config.show_device_2_battery !== false && (this.config.device_2_battery_sensor || this._resolvedPrefix2) && this._battery2Level > 0)) ? html`
-              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;">
-                ${this.config.show_battery ? html`
-                  <div class="${this._batteryCharging ? 'bio-bat-charging' : ''} clickable" @click=${() => this._showMoreInfo(this._getSensorEntityId('battery'))} style="display:flex;align-items:center;gap:5px;cursor:pointer;">
-                    <svg width="32" height="15" viewBox="0 0 32 15" style="display:block;">
-                      <rect x="0.5" y="0.5" width="27" height="14" rx="2.5" fill="rgba(${sensorRgb},0.07)" stroke="rgba(${sensorRgb},0.45)" stroke-width="1.2"/>
-                      <rect x="28" y="4.5" width="3.5" height="6" rx="1.5" fill="rgba(${sensorRgb},0.45)"/>
-                      <rect x="2" y="2" width="${Math.max(0,(this._batteryLevel/100)*23)}" height="11" rx="1.5" fill="${batteryColor}" style="filter:drop-shadow(0 0 2px ${batteryColor});"/>
-                      ${this._batteryCharging ? html`<text x="13.5" y="11" text-anchor="middle" font-size="8" font-weight="700" fill="#4ade80">⚡</text>` : ''}
-                    </svg>
-                    <span style="font-size:11px;font-weight:700;color:${batteryColor};">${this._batteryLevel}%</span>
-                  </div>
-                ` : ''}
-                ${(() => {
-                  const d2p = this.config.device_2_battery_sensor || (this._resolvedPrefix2 ? `sensor.${this._resolvedPrefix2}_battery_level` : null);
-                  if (this.config.show_device_2_battery === false || !d2p || this._battery2Level <= 0) return '';
-                  const bat2Color = this._getBatteryColor(this._battery2Level);
-                  return html`
-                    <div class="clickable ${this._battery2Charging ? 'bio-bat-charging' : ''}" @click=${() => this._showMoreInfo(d2p)} style="display:flex;align-items:center;gap:5px;cursor:pointer;">
-                      <ha-icon icon="${this._getDeviceIcon(d2p)}" style="--mdc-icon-size:15px;color:${bat2Color};"></ha-icon>
-                      <span style="font-size:11px;font-weight:700;color:${bat2Color};">${this._battery2Level}%</span>
-                      ${this._battery2Charging ? html`<ha-icon icon="mdi:lightning-bolt" style="--mdc-icon-size:10px;color:#4ade80;"></ha-icon>` : ''}
-                    </div>
-                  `;
-                })()}
-                ${this.config.show_connection ? html`
-                  <div class="clickable" @click=${() => this._showMoreInfo(this._getSensorEntityId('connection'))} style="display:flex;align-items:center;gap:4px;cursor:pointer;">
-                    <ha-icon icon="${this._connectionIcon || connectionIcon}" style="--mdc-icon-size:14px;color:${connectionColor};"></ha-icon>
-                    <span style="font-size:10px;color:${connectionColor};font-weight:600;">${this._isWifiConnection(this._connectionType) ? this._getWifiLabel() : this._connectionType}</span>
-                  </div>
-                ` : ''}
+            ${this.config.show_connection ? html`
+              <div class="clickable" @click=${() => this._showMoreInfo(this._getSensorEntityId('connection'))} style="display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;max-width:100%;overflow:hidden;">
+                <ha-icon icon="${this._connectionIcon || connectionIcon}" style="--mdc-icon-size:12px;color:${connectionColor};flex-shrink:0;"></ha-icon>
+                <span style="font-size:9px;color:${connectionColor};font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">${this._isWifiConnection(this._connectionType) ? this._getWifiLabel() : this._connectionType}</span>
               </div>
             ` : ''}
+            ${this.config.show_geocoded_location && entity.state !== 'home' ? this._renderGeocoded(geoEntityId, `font-size:9px;color:rgba(${sensorRgb},0.38);`) : ''}
           </div>
 
           <!-- Divider -->
           <div style="height:1px;margin:0 0 14px;background:linear-gradient(90deg,transparent,rgba(${sensorRgb},0.35),rgba(0,200,255,0.2),transparent);"></div>
 
           <!-- Chips -->
-          <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;">
+          <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
 
             ${this.config.show_watch_battery ? html`
               <div class="bio-chip clickable" @click=${() => this._showMoreInfo(this._getSensorEntityId('watch_battery'))} style="border-color:rgba(${sensorRgb},0.2);">
@@ -5707,16 +5714,17 @@ class PersonTrackerCard extends LitElement {
       .bio-name {
         font-size: 18px; font-weight: 300; letter-spacing: 3px;
         color: rgba(255,255,255,0.9);
+        line-height: 1; margin: 0;
       }
       .bio-zone {
         font-size: 11px; margin-top: 3px; letter-spacing: 1px;
       }
       .bio-chip {
-        display: flex; align-items: center; gap: 5px;
-        padding: 5px 11px; border-radius: 100px;
+        display: flex; align-items: center; gap: 4px;
+        padding: 3px 8px; border-radius: 100px;
         background: rgba(0,255,180,0.04);
         border: 1px solid;
-        font-size: 12px; font-weight: 500;
+        font-size: 11px; font-weight: 500;
         color: rgba(0,255,180,0.7);
         white-space: nowrap; position: relative; overflow: hidden;
         cursor: pointer;
@@ -6359,12 +6367,13 @@ class PersonTrackerCard extends LitElement {
       /* ── EXTRA CHIPS ── */
       .extra-chip {
         display:inline-flex;align-items:center;gap:4px;
-        padding:4px 10px;border-radius:20px;
-        font-size:11px;font-weight:500;
+        padding:3px 8px;border-radius:20px;
+        font-size:10.5px;font-weight:500;
         background:rgba(255,255,255,0.08);
         color:rgba(255,255,255,0.75);
         border:1px solid rgba(255,255,255,0.12);
-        cursor:pointer;white-space:nowrap;
+        cursor:pointer;white-space:normal;
+        max-width:100%;word-break:break-word;
         transition:background 0.15s;
       }
       .extra-chip:hover { background:rgba(255,255,255,0.14); }
