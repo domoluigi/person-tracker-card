@@ -1055,6 +1055,7 @@ class PersonTrackerCard extends LitElement {
   // Return mdi icon based on device sensor entity ID or prefix name
   _getDeviceIcon(entityIdOrPrefix) {
     if (!entityIdOrPrefix) return 'mdi:cellphone';
+    if (/storage/i.test(entityIdOrPrefix)) return 'mdi:harddisk';
     const p = entityIdOrPrefix.replace('sensor.', '').replace('_battery_level', '').toLowerCase();
     if (/ipad|tablet|galaxy.?tab|lenovo.?tab/.test(p)) return 'mdi:tablet';
     if (/mac|laptop|macbook|surface|notebook|book|pc|computer/.test(p)) return 'mdi:laptop';
@@ -1830,11 +1831,12 @@ class PersonTrackerCard extends LitElement {
     return trans[state]?.[lang] || trans[state]?.en || state;
   }
 
-  _renderExtraChips(mode = 'full', options = {}) {
-    if (!this.config.extra_chips?.length) return html``;
+  _renderExtraChips(mode = 'full', options = {}, chipList) {
+    const chips = chipList || this.config.extra_chips;
+    if (!chips?.length) return html``;
     const satClasses = ['orb-sat-6','orb-sat-1','orb-sat-2','orb-sat-3'];
     let orbIdx = 0;
-    return this.config.extra_chips.map(chip => {
+    return chips.map(chip => {
       const ent = this.hass?.states[chip.entity];
       if (!ent) return html``;
       if (chip.show_when !== undefined && ent.state !== String(chip.show_when)) return html``;
@@ -3212,7 +3214,7 @@ class PersonTrackerCard extends LitElement {
 
             <div class="clickable" @click=${() => this._handleTapAction()} style="flex:1;min-width:0;">
               ${this.config.show_person_name ? html`<div class="bio-name">${personName}</div>` : ''}
-              ${this.config.show_name ? html`<div class="bio-zone" @click=${this.config.maps_provider && this._gpsLat ? (e) => this._openMaps(e) : undefined} style="color:rgba(${sensorRgb},0.65);${this.config.maps_provider && this._gpsLat ? 'cursor:pointer;' : ''}">◉ ${displayLocation}</div>` : ''}
+              ${this.config.show_name ? html`<div class="bio-zone" @click=${this.config.maps_provider && this._gpsLat ? (e) => this._openMaps(e) : undefined} style="color:rgba(${accentRgb},0.85);${this.config.maps_provider && this._gpsLat ? 'cursor:pointer;' : ''}">◉ ${displayLocation}</div>` : ''}
               ${this.config.show_geocoded_location && entity.state !== 'home' ? this._renderGeocoded(geoEntityId, `font-size:9px;color:rgba(${sensorRgb},0.38);margin-top:1px;`) : ''}
               ${this.config.show_last_changed ? html`<div style="font-size:10px;color:${this.config.last_changed_color || `rgba(${sensorRgb},0.35)`};margin-top:2px;letter-spacing:0.5px;">${this._getRelativeTime(entity.last_changed)}</div>` : ''}
             </div>
@@ -3340,6 +3342,8 @@ class PersonTrackerCard extends LitElement {
             ` : ''}
 
             ${this._renderExtraChips('full')}
+
+            ${this.config.hidden_chips?.length && this.config.hidden_chips_toggle && this.hass.states[this.config.hidden_chips_toggle]?.state === 'on' ? this._renderExtraChips('full', {}, this.config.hidden_chips) : ''}
 
           </div>
 
