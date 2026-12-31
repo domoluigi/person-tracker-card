@@ -857,11 +857,15 @@ class PersonTrackerCard extends LitElement {
       if (validState) {
         const hasDistAttr = distanceEntity.attributes?.distance !== undefined;
         const distVal = hasDistAttr ? distanceEntity.attributes.distance : distanceEntity.state;
-        this._distanceFromHome = parseFloat(distVal) || 0;
+        let _dv1 = parseFloat(distVal) || 0;
         const autoUnit = hasDistAttr
           ? (this.hass.config?.unit_system?.length || 'km')
           : (distanceEntity.attributes?.unit_of_measurement || 'km');
-        this._distanceUnit = this.config.distance_unit || autoUnit;
+        let _du1 = this.config.distance_unit || autoUnit;
+        // patch locale 03/10/2026 (Luigi): m arrotondati a 10, km sopra 1000 m. Calcolo locale, una sola assegnazione (evita loop di render)
+        if (String(_du1).toLowerCase() === 'm') { if (_dv1 >= 1000) { const _k = _dv1 / 1000; _dv1 = _k >= 10 ? Math.round(_k) : Math.round(_k * 10) / 10; _du1 = 'km'; } else { _dv1 = Math.round(_dv1 / 10) * 10; } }
+        this._distanceFromHome = _dv1;
+        this._distanceUnit = _du1;
         this._distanceIcon = distanceEntity.attributes?.icon || 'mdi:map-marker-distance';
         this._distanceSensorFound = true;
       } else {
@@ -887,11 +891,15 @@ class PersonTrackerCard extends LitElement {
       if (valid2) {
         const hasDistAttr2 = d2Entity.attributes?.distance !== undefined;
         const distVal2 = hasDistAttr2 ? d2Entity.attributes.distance : d2Entity.state;
-        this._distanceFromHome2 = parseFloat(distVal2) || 0;
+        let _dv2 = parseFloat(distVal2) || 0;
         const autoUnit2 = hasDistAttr2
           ? (this.hass.config?.unit_system?.length || 'km')
           : (d2Entity.attributes?.unit_of_measurement || 'km');
-        this._distanceUnit2 = this.config.distance_unit || autoUnit2;
+        let _du2 = this.config.distance_unit || autoUnit2;
+        // patch locale 03/10/2026 (Luigi): m arrotondati a 10, km sopra 1000 m. Calcolo locale, una sola assegnazione (evita loop di render)
+        if (String(_du2).toLowerCase() === 'm') { if (_dv2 >= 1000) { const _k = _dv2 / 1000; _dv2 = _k >= 10 ? Math.round(_k) : Math.round(_k * 10) / 10; _du2 = 'km'; } else { _dv2 = Math.round(_dv2 / 10) * 10; } }
+        this._distanceFromHome2 = _dv2;
+        this._distanceUnit2 = _du2;
         this._distanceIcon2 = d2Entity.attributes?.icon || 'mdi:map-marker-distance';
         this._distanceSensorFound2 = true;
       } else {
